@@ -75,8 +75,6 @@ def guess_key_length(ciphertext: str, max_length: int = 12) -> int:
     if len(ciphertext) < 4:
         return 2
 
-    # Kasiski examination: repeated sequences often occur at distances
-    # that are multiples of the Vigenere key length.
     repeats = find_repeats(ciphertext, 3)
     kasiski_votes = {size: 0 for size in range(2, max_length + 1)}
 
@@ -87,8 +85,6 @@ def guess_key_length(ciphertext: str, max_length: int = 12) -> int:
                 if distance % size == 0:
                     kasiski_votes[size] += 1
 
-    # Index of coincidence: columns encrypted with the same key letter
-    # behave like ordinary English and tend to have a higher IC.
     def average_column_ic(size):
         values = []
         for column_number in range(size):
@@ -106,9 +102,6 @@ def guess_key_length(ciphertext: str, max_length: int = 12) -> int:
     for size in range(2, max_length + 1):
         ic_score = average_column_ic(size)
         vote_score = kasiski_votes[size] / max_votes if max_votes else 0.0
-
-        # A small length penalty favors the shortest plausible period,
-        # since multiples of the real key length can also score well.
         scores[size] = ic_score + 0.01 * vote_score - 0.001 * (size - 2)
 
     return max(scores, key=scores.get)
@@ -119,7 +112,6 @@ def recover_key(ciphertext: str, key_length: int) -> str:
     if key_length <= 0:
         raise ValueError("key_length must be positive")
 
-    # Approximate English letter frequencies, from A through Z.
     english_frequencies = [
         0.08167, 0.01492, 0.02782, 0.04253, 0.12702, 0.02228,
         0.02015, 0.06094, 0.06966, 0.00153, 0.00772, 0.04025,
@@ -138,8 +130,6 @@ def recover_key(ciphertext: str, key_length: int) -> str:
 
         counts = [column.count(chr(ord("A") + j)) for j in range(26)]
 
-        # Try every possible Caesar shift and choose the one whose
-        # decrypted letter distribution best matches English.
         best_shift = 0
         best_score = float("inf")
 
